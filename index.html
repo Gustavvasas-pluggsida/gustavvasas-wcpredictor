@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WC 2026 Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f5;
+    --bg-card: #ffffff;
+    --border: #e0e0e0;
+    --text: #111111;
+    --text-muted: #666666;
+    --accent: #c8102e;
+    --accent-2: #003087;
+    --tag-bg: #f0f0f0;
+    --tag-text: #444444;
+    --slot-bg: #f9f9f9;
+    --slot-border: #d0d0d0;
+    --slot-filled: #003087;
+    --slot-filled-text: #ffffff;
+    --winner-glow: rgba(200,16,46,0.12);
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --nav-bg: #ffffff;
+  }
+  [data-theme="dark"] {
+    --bg: #0d0d0d;
+    --bg-secondary: #1a1a1a;
+    --bg-card: #161616;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --text-muted: #888888;
+    --accent: #e8253f;
+    --accent-2: #4a7fd4;
+    --tag-bg: #2a2a2a;
+    --tag-text: #cccccc;
+    --slot-bg: #1c1c1c;
+    --slot-border: #333333;
+    --slot-filled: #4a7fd4;
+    --slot-filled-text: #ffffff;
+    --winner-glow: rgba(232,37,63,0.15);
+    --shadow: 0 2px 12px rgba(0,0,0,0.4);
+    --nav-bg: #0d0d0d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.3s, color 0.3s;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--nav-bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    height: 56px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .nav-tab {
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--bg-secondary); }
+  .nav-tab.active { background: var(--accent); color: #fff; }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+
+  /* TOGGLE */
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .toggle-switch {
+    width: 40px;
+    height: 22px;
+    background: var(--border);
+    border-radius: 11px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-switch.on { background: var(--accent); }
+  .toggle-knob {
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    transition: left 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle-switch.on .toggle-knob { left: 21px; }
+
+  /* SECTIONS */
+  .section {
+    display: none;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 36px 24px 80px;
+  }
+  .section.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom: 36px; }
+  .page-header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 2px;
+    line-height: 1;
+    color: var(--text);
+  }
+  .page-header h1 span { color: var(--accent); }
+  .page-header p {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  /* GROUPS GRID */
+  .groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .group-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .group-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .group-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .rank-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .rank-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rank-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .rank-1 { background: #FFD700; color: #333; }
+  .rank-2 { background: #C0C0C0; color: #333; }
+  .rank-3 { background: #CD7F32; color: #fff; }
+  .rank-4 { background: var(--tag-bg); color: var(--text-muted); }
+
+  .team-select {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid var(--slot-border);
+    border-radius: 6px;
+    background: var(--slot-bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .team-select:focus { outline: none; border-color: var(--accent); }
+  .team-select.filled { background: var(--slot-filled); color: var(--slot-filled-text); border-color: var(--slot-filled); }
+  .team-select option { background: var(--bg); color: var(--text); }
+
+  /* THIRD PLACE SECTION */
+  .third-section { margin-top: 48px; }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 1.5px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .section-title span { color: var(--accent); }
+  .section-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+
+  .third-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+  }
+  .third-slot {
+    border: 1.5px dashed var(--slot-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    background: var(--slot-bg);
+    position: relative;
+    min-height: 46px;
+  }
+  .third-slot:hover { border-color: var(--accent); }
+  .third-slot.filled {
+    border-style: solid;
+    border-color: var(--slot-filled);
+    background: var(--slot-filled);
+    color: white;
+  }
+  .third-slot-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    min-width: 18px;
+  }
+  .third-slot.filled .third-slot-num { color: rgba(255,255,255,0.7); }
+  .third-slot-team {
+    font-size: 13px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .third-slot-clear {
+    font-size: 16px;
+    line-height: 1;
+    color: rgba(255,255,255,0.6);
+    display: none;
+  }
+  .third-slot.filled .third-slot-clear { display: block; }
+  .third-slot-clear:hover { color: white; }
+
+  /* THIRD PICKER MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    width: 380px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+  }
+  .modal h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1.5px;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .modal-team-list { display: flex; flex-direction: column; gap: 6px; }
+  .modal-team-btn {
+    padding: 10px 14px;
+    background: var(--slot-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .modal-team-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+  .modal-team-btn.selected { background: var(--accent); color: white; border-color: var(--accent); opacity: 0.5; cursor: not-allowed; }
+  .modal-team-btn.already-selected { opacity: 0.4; cursor: not-allowed; }
+  .modal-cancel {
+    margin-top: 14px;
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .modal-cancel:hover { background: var(--bg-secondary); }
+
+  /* KNOCKOUT */
+  .knockout-section { margin-top: 0; }
+  .round-header {
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .round-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 1.5px;
+    color: var(--text);
+  }
+  .round-subtitle { font-size: 13px; color: var(--text-muted); }
+
+  .matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+
+  .match-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .match-card.final-card { border-color: var(--accent); }
+  .match-header {
+    padding: 8px 14px;
+    background: var(--bg-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .match-header.final-header {
+    background: var(--accent);
+    color: white;
+  }
+  .match-teams {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .match-team-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .match-team-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1.5px solid var(--slot-border);
+    border-radius: 7px;
+    background: var(--slot-bg);
+    color: var(--text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+  .match-team-btn:not([data-team=""]):hover {
+    border-color: var(--accent);
+  }
+  .match-team-btn.winner {
+    background: var(--slot-filled);
+    color: var(--slot-filled-text);
+    border-color: var(--slot-filled);
+    font-weight: 600;
+  }
+  .match-team-btn.tbd {
+    cursor: default;
+    opacity: 0.5;
+    font-style: italic;
+    font-size: 12px;
+  }
+  .vs-divider {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 0 2px;
+  }
+  /* FINAL SCORE */
+  .final-score-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .score-team-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: center;
+    min-width: 80px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .score-input {
+    width: 52px;
+    height: 42px;
+    border: 2px solid var(--slot-border);
+    border-radius: 8px;
+    background: var(--slot-bg);
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'Bebas Neue', sans-serif;
+    text-align: center;
+    transition: border-color 0.15s;
+  }
+  .score-input:focus { outline: none; border-color: var(--accent); }
+  .score-dash { font-size: 18px; font-weight: 700; color: var(--text-muted); }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap {
+    background: var(--bg-secondary);
+    border-radius: 4px;
+    height: 4px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* SETTINGS */
+  .settings-container {
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .settings-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .settings-card h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-label { font-size: 14px; font-weight: 500; color: var(--text); }
+  .settings-row-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .reset-btn {
+    padding: 8px 18px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .reset-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+  .reset-btn.danger:hover { background: #c0392b; border-color: #c0392b; }
+
+  /* SAVE BANNER */
+  .save-banner {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--accent);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.3s;
+    z-index: 300;
+  }
+  .save-banner.show { opacity: 1; transform: translateY(0); }
+
+  /* SUMMARY */
+  .summary-section {
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 32px;
+  }
+  .summary-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  .summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .summary-item-label { font-size: 11px; color: var(--text-muted); }
+  .summary-item-value { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  @media (max-width: 640px) {
+    .nav-logo { font-size: 18px; }
+    .nav-tab { padding: 5px 10px; font-size: 12px; }
+    .page-header h1 { font-size: 32px; }
+    .groups-grid { grid-template-columns: 1fr 1fr; }
+    .third-grid { grid-template-columns: 1fr 1fr; }
+    .matches-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">WC<span>26</span> PREDICTOR</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('groups')">Groups</button>
+    <button class="nav-tab" onclick="showSection('knockout')">Knockout</button>
+    <button class="nav-tab" onclick="showSection('settings')">Settings</button>
+  </div>
+  <div class="nav-right">
+    <div class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+      <span id="themeLabel">Light</span>
+      <div class="toggle-switch" id="toggleSwitch"><div class="toggle-knob"></div></div>
+    </div>
+  </div>
+</nav>
+
+<!-- GROUPS SECTION -->
+<div class="section active" id="section-groups">
+  <div class="page-header">
+    <h1>GROUP <span>STAGE</span></h1>
+    <p>Predict the finishing order for each of the 12 groups. Top 2 advance automatically.</p>
+  </div>
+
+  <div class="progress-label">
+    <span>Groups filled</span>
+    <span id="groupProgress">0 / 12</span>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="groupProgressBar"></div>
+  </div>
+
+  <div class="groups-grid" id="groupsGrid"></div>
+
+  <!-- THIRD PLACE -->
+  <div class="third-section">
+    <div class="section-title">BEST <span>THIRD</span> PLACE TEAMS</div>
+    <p class="section-subtitle">Select 8 third-place teams that advance to the Round of 32. Click a slot to pick from available third-place teams.</p>
+    <div class="third-grid" id="thirdGrid"></div>
+  </div>
+</div>
+
+<!-- KNOCKOUT SECTION -->
+<div class="section" id="section-knockout">
+  <div class="page-header">
+    <h1>KNOCKOUT <span>STAGE</span></h1>
+    <p>Pick the winner of each match. Only the final includes a score prediction.</p>
+  </div>
+  <div id="knockoutContent"></div>
+</div>
+
+<!-- SETTINGS SECTION -->
+<div class="section" id="section-settings">
+  <div class="page-header">
+    <h1>SETTINGS</h1>
+    <p>Customize your predictor experience.</p>
+  </div>
+  <div class="settings-container">
+    <div class="settings-card">
+      <h2>Appearance</h2>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Dark Mode</div>
+          <div class="settings-row-desc">Switch between light and dark background</div>
+        </div>
+        <div class="theme-toggle" onclick="toggleTheme()" style="cursor:pointer;">
+          <div class="toggle-switch" id="toggleSwitch2"><div class="toggle-knob"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-card">
+      <h2>Predictions</h2>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Reset Groups</div>
+          <div class="settings-row-desc">Clear all group stage predictions</div>
+        </div>
+        <button class="reset-btn danger" onclick="resetGroups()">Reset</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Reset Knockout</div>
+          <div class="settings-row-desc">Clear all knockout bracket predictions</div>
+        </div>
+        <button class="reset-btn danger" onclick="resetKnockout()">Reset</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Reset Everything</div>
+          <div class="settings-row-desc">Start completely fresh</div>
+        </div>
+        <button class="reset-btn danger" onclick="resetAll()">Reset All</button>
+      </div>
+    </div>
+    <div class="settings-card">
+      <h2>About</h2>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">WC 2026 Predictor</div>
+          <div class="settings-row-desc">FIFA World Cup 2026 · 48 teams · 12 groups · USA / Canada / Mexico</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL for third-place selection -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <h3>SELECT THIRD PLACE TEAM</h3>
+    <div class="modal-team-list" id="modalTeamList"></div>
+    <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<div class="save-banner" id="saveBanner">Predictions saved ✓</div>
+
+<script>
+// ============================
+// DATA
+// ============================
+const GROUPS = [
+  { id: 'A', teams: ['USA', 'Mexico', 'Canada', 'Honduras'] },
+  { id: 'B', teams: ['Brazil', 'Argentina', 'Uruguay', 'Bolivia'] },
+  { id: 'C', teams: ['France', 'Belgium', 'Netherlands', 'Senegal'] },
+  { id: 'D', teams: ['England', 'Spain', 'Portugal', 'Morocco'] },
+  { id: 'E', teams: ['Germany', 'Croatia', 'Denmark', 'Tunisia'] },
+  { id: 'F', teams: ['Italy', 'Poland', 'Switzerland', 'Algeria'] },
+  { id: 'G', teams: ['Japan', 'South Korea', 'Australia', 'Saudi Arabia'] },
+  { id: 'H', teams: ['Colombia', 'Chile', 'Ecuador', 'Peru'] },
+  { id: 'I', teams: ['Nigeria', 'Egypt', 'Cameroon', 'Côte d\'Ivoire'] },
+  { id: 'J', teams: ['Mexico', 'Costa Rica', 'Jamaica', 'Panama'] },
+  { id: 'K', teams: ['Iran', 'Qatar', 'Oman', 'Bahrain'] },
+  { id: 'L', teams: ['New Zealand', 'South Africa', 'Ghana', 'Zambia'] },
+];
+
+// Knockout bracket structure for WC2026 (48 teams, R32 = 32 teams)
+// Simplified bracket: 8 matches R32 first batch, then follows through
+// We'll use a full 32-team bracket with named slots
+
+// state
+let state = {
+  groups: {}, // { 'A': ['Team1','Team2','Team3','Team4'], ... }
+  third: [],  // 8 teams
+  knockout: {}, // { matchId: winner }
+  finalScore: { home: '', away: '' },
+  theme: 'light'
+};
+
+// ============================
+// LOAD / SAVE STATE
+// ============================
+function loadState() {
+  try {
+    const saved = localStorage.getItem('wc2026_state');
+    if (saved) state = { ...state, ...JSON.parse(saved) };
+  } catch(e) {}
+}
+function saveState() {
+  try {
+    localStorage.setItem('wc2026_state', JSON.stringify(state));
+    showSaveBanner();
+  } catch(e) {}
+}
+function showSaveBanner() {
+  const b = document.getElementById('saveBanner');
+  b.classList.add('show');
+  clearTimeout(b._t);
+  b._t = setTimeout(() => b.classList.remove('show'), 1600);
+}
+
+// ============================
+// THEME
+// ============================
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : '');
+  const sw1 = document.getElementById('toggleSwitch');
+  const sw2 = document.getElementById('toggleSwitch2');
+  const lbl = document.getElementById('themeLabel');
+  const isDark = theme === 'dark';
+  if (sw1) sw1.classList.toggle('on', isDark);
+  if (sw2) sw2.classList.toggle('on', isDark);
+  if (lbl) lbl.textContent = isDark ? 'Dark' : 'Light';
+}
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(state.theme);
+  saveState();
+}
+
+// ============================
+// NAVIGATION
+// ============================
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.textContent.toLowerCase() === name.toLowerCase() ||
+        (name === 'knockout' && t.textContent === 'Knockout') ||
+        (name === 'settings' && t.textContent === 'Settings') ||
+        (name === 'groups' && t.textContent === 'Groups')) {
+      t.classList.add('active');
+    }
+  });
+  if (name === 'knockout') renderKnockout();
+}
+
+// ============================
+// GROUPS
+// ============================
+function renderGroups() {
+  const grid = document.getElementById('groupsGrid');
+  grid.innerHTML = '';
+  GROUPS.forEach(group => {
+    const card = document.createElement('div');
+    card.className = 'group-card';
+    card.innerHTML = `<div class="group-label">Group ${group.id}</div><div class="rank-list" id="rank-${group.id}"></div>`;
+    grid.appendChild(card);
+    renderGroupRanks(group);
+  });
+  updateGroupProgress();
+}
+
+function renderGroupRanks(group) {
+  const container = document.getElementById(`rank-${group.id}`);
+  container.innerHTML = '';
+  const ranks = [1,2,3,4];
+  const labels = ['1st','2nd','3rd','4th'];
+  ranks.forEach((rank, i) => {
+    const row = document.createElement('div');
+    row.className = 'rank-row';
+    const badge = document.createElement('div');
+    badge.className = `rank-badge rank-${rank}`;
+    badge.textContent = labels[i];
+
+    const sel = document.createElement('select');
+    sel.className = 'team-select';
+    sel.innerHTML = `<option value="">— Pick team —</option>`;
+    group.teams.forEach(team => {
+      const opt = document.createElement('option');
+      opt.value = team;
+      opt.textContent = team;
+      sel.appendChild(opt);
+    });
+
+    const saved = (state.groups[group.id] || [])[i];
+    if (saved) {
+      sel.value = saved;
+      sel.classList.add('filled');
+    }
+
+    sel.addEventListener('change', () => {
+      if (!state.groups[group.id]) state.groups[group.id] = ['','','',''];
+      state.groups[group.id][i] = sel.value;
+      sel.classList.toggle('filled', !!sel.value);
+      updateGroupProgress();
+      saveState();
+    });
+
+    row.appendChild(badge);
+    row.appendChild(sel);
+    container.appendChild(row);
+  });
+}
+
+function updateGroupProgress() {
+  let filled = 0;
+  GROUPS.forEach(g => {
+    const picks = state.groups[g.id] || [];
+    const allFour = picks.length === 4 && picks.every(p => p);
+    if (allFour) filled++;
+  });
+  document.getElementById('groupProgress').textContent = `${filled} / 12`;
+  document.getElementById('groupProgressBar').style.width = `${(filled/12)*100}%`;
+}
+
+// ============================
+// THIRD PLACE
+// ============================
+function renderThird() {
+  const grid = document.getElementById('thirdGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'third-slot' + (state.third[i] ? ' filled' : '');
+    slot.dataset.index = i;
+
+    const num = document.createElement('span');
+    num.className = 'third-slot-num';
+    num.textContent = `#${i+1}`;
+
+    const team = document.createElement('span');
+    team.className = 'third-slot-team';
+    team.textContent = state.third[i] || 'Click to pick…';
+
+    const clear = document.createElement('span');
+    clear.className = 'third-slot-clear';
+    clear.textContent = '×';
+    clear.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.third[i] = null;
+      renderThird();
+      saveState();
+    });
+
+    slot.appendChild(num);
+    slot.appendChild(team);
+    slot.appendChild(clear);
+
+    slot.addEventListener('click', () => openModal(i));
+    grid.appendChild(slot);
+  }
+}
+
+let _modalIndex = -1;
+function getAvailableThirdTeams() {
+  return GROUPS.map(g => {
+    const picks = state.groups[g.id] || [];
+    return picks[2] || null;
+  }).filter(Boolean);
+}
+
+function openModal(index) {
+  _modalIndex = index;
+  const list = document.getElementById('modalTeamList');
+  list.innerHTML = '';
+  const available = getAvailableThirdTeams();
+  const current = state.third.filter((t, i) => i !== index);
+
+  if (available.length === 0) {
+    list.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">Fill in the group stage 3rd place positions first.</p>';
+  } else {
+    available.forEach(team => {
+      const btn = document.createElement('button');
+      btn.className = 'modal-team-btn';
+      btn.textContent = team;
+      if (current.includes(team)) {
+        btn.classList.add('already-selected');
+        btn.disabled = true;
+      }
+      btn.addEventListener('click', () => {
+        state.third[_modalIndex] = team;
+        renderThird();
+        saveState();
+        document.getElementById('modalOverlay').classList.remove('open');
+      });
+      list.appendChild(btn);
+    });
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modalOverlay') || !e.target) {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+}
+
+// ============================
+// KNOCKOUT
+// ============================
+
+// Build the bracket
+// WC2026: 48 teams → R32 (32 teams), R16, QF, SF, Final
+// We simplify: label each match with a slot description
+
+function getGroupFirst(gid) { return (state.groups[gid] || [])[0] || null; }
+function getGroupSecond(gid) { return (state.groups[gid] || [])[1] || null; }
+function getThird(n) { return state.third[n] || null; }
+
+// Define the full bracket: R32 matches (16 matches), R16 (8), QF (4), SF (2), Final (1)
+// Names follow a simplified seeding
+function getBracket() {
+  const g = GROUPS.map(gr => gr.id);
+  // Each R32 match: [homeDesc, awayDesc, homeTeamFn, awayTeamFn]
+  const r32 = [
+    { id: 'r32_1',  label: 'R32 · Match 1',  homeDesc: '1A', awayDesc: '2B', home: () => getGroupFirst('A'), away: () => getGroupSecond('B') },
+    { id: 'r32_2',  label: 'R32 · Match 2',  homeDesc: '1B', awayDesc: '2A', home: () => getGroupFirst('B'), away: () => getGroupSecond('A') },
+    { id: 'r32_3',  label: 'R32 · Match 3',  homeDesc: '1C', awayDesc: '2D', home: () => getGroupFirst('C'), away: () => getGroupSecond('D') },
+    { id: 'r32_4',  label: 'R32 · Match 4',  homeDesc: '1D', awayDesc: '2C', home: () => getGroupFirst('D'), away: () => getGroupSecond('C') },
+    { id: 'r32_5',  label: 'R32 · Match 5',  homeDesc: '1E', awayDesc: '2F', home: () => getGroupFirst('E'), away: () => getGroupSecond('F') },
+    { id: 'r32_6',  label: 'R32 · Match 6',  homeDesc: '1F', awayDesc: '2E', home: () => getGroupFirst('F'), away: () => getGroupSecond('E') },
+    { id: 'r32_7',  label: 'R32 · Match 7',  homeDesc: '1G', awayDesc: '2H', home: () => getGroupFirst('G'), away: () => getGroupSecond('H') },
+    { id: 'r32_8',  label: 'R32 · Match 8',  homeDesc: '1H', awayDesc: '2G', home: () => getGroupFirst('H'), away: () => getGroupSecond('G') },
+    { id: 'r32_9',  label: 'R32 · Match 9',  homeDesc: '1I', awayDesc: '2J', home: () => getGroupFirst('I'), away: () => getGroupSecond('J') },
+    { id: 'r32_10', label: 'R32 · Match 10', homeDesc: '1J', awayDesc: '2I', home: () => getGroupFirst('J'), away: () => getGroupSecond('I') },
+    { id: 'r32_11', label: 'R32 · Match 11', homeDesc: '1K', awayDesc: '2L', home: () => getGroupFirst('K'), away: () => getGroupSecond('L') },
+    { id: 'r32_12', label: 'R32 · Match 12', homeDesc: '1L', awayDesc: '2K', home: () => getGroupFirst('L'), away: () => getGroupSecond('K') },
+    { id: 'r32_13', label: 'R32 · Match 13', homeDesc: 'Best 3rd #1', awayDesc: 'Best 3rd #2', home: () => getThird(0), away: () => getThird(1) },
+    { id: 'r32_14', label: 'R32 · Match 14', homeDesc: 'Best 3rd #3', awayDesc: 'Best 3rd #4', home: () => getThird(2), away: () => getThird(3) },
+    { id: 'r32_15', label: 'R32 · Match 15', homeDesc: 'Best 3rd #5', awayDesc: 'Best 3rd #6', home: () => getThird(4), away: () => getThird(5) },
+    { id: 'r32_16', label: 'R32 · Match 16', homeDesc: 'Best 3rd #7', awayDesc: 'Best 3rd #8', home: () => getThird(6), away: () => getThird(7) },
+  ];
+
+  function winnerOf(matchId) { return state.knockout[matchId] || null; }
+
+  const r16 = [
+    { id: 'r16_1',  label: 'R16 · Match 1',  home: () => winnerOf('r32_1'),  away: () => winnerOf('r32_2') },
+    { id: 'r16_2',  label: 'R16 · Match 2',  home: () => winnerOf('r32_3'),  away: () => winnerOf('r32_4') },
+    { id: 'r16_3',  label: 'R16 · Match 3',  home: () => winnerOf('r32_5'),  away: () => winnerOf('r32_6') },
+    { id: 'r16_4',  label: 'R16 · Match 4',  home: () => winnerOf('r32_7'),  away: () => winnerOf('r32_8') },
+    { id: 'r16_5',  label: 'R16 · Match 5',  home: () => winnerOf('r32_9'),  away: () => winnerOf('r32_10') },
+    { id: 'r16_6',  label: 'R16 · Match 6',  home: () => winnerOf('r32_11'), away: () => winnerOf('r32_12') },
+    { id: 'r16_7',  label: 'R16 · Match 7',  home: () => winnerOf('r32_13'), away: () => winnerOf('r32_14') },
+    { id: 'r16_8',  label: 'R16 · Match 8',  home: () => winnerOf('r32_15'), away: () => winnerOf('r32_16') },
+  ];
+  const qf = [
+    { id: 'qf_1', label: 'Quarter-final 1', home: () => winnerOf('r16_1'), away: () => winnerOf('r16_2') },
+    { id: 'qf_2', label: 'Quarter-final 2', home: () => winnerOf('r16_3'), away: () => winnerOf('r16_4') },
+    { id: 'qf_3', label: 'Quarter-final 3', home: () => winnerOf('r16_5'), away: () => winnerOf('r16_6') },
+    { id: 'qf_4', label: 'Quarter-final 4', home: () => winnerOf('r16_7'), away: () => winnerOf('r16_8') },
+  ];
+  const sf = [
+    { id: 'sf_1', label: 'Semi-final 1', home: () => winnerOf('qf_1'), away: () => winnerOf('qf_2') },
+    { id: 'sf_2', label: 'Semi-final 2', home: () => winnerOf('qf_3'), away: () => winnerOf('qf_4') },
+  ];
+  const final = [
+    { id: 'final', label: 'FINAL', home: () => winnerOf('sf_1'), away: () => winnerOf('sf_2'), isFinal: true },
+  ];
+
+  return { r32, r16, qf, sf, final };
+}
+
+function renderKnockout() {
+  const container = document.getElementById('knockoutContent');
+  container.innerHTML = '';
+  const bracket = getBracket();
+
+  const rounds = [
+    { title: 'ROUND OF 32', sub: '16 matches — pick the winner', matches: bracket.r32 },
+    { title: 'ROUND OF 16', sub: '8 matches — pick the winner', matches: bracket.r16 },
+    { title: 'QUARTER-FINALS', sub: '4 matches — pick the winner', matches: bracket.qf },
+    { title: 'SEMI-FINALS', sub: '2 matches — pick the winner', matches: bracket.sf },
+    { title: 'THE FINAL', sub: 'Pick the winner AND predict the score', matches: bracket.final },
+  ];
+
+  rounds.forEach(round => {
+    const rh = document.createElement('div');
+    rh.className = 'round-header';
+    rh.innerHTML = `<div class="round-title">${round.title}</div><div class="round-subtitle">${round.sub}</div>`;
+    container.appendChild(rh);
+
+    const grid = document.createElement('div');
+    grid.className = 'matches-grid';
+    container.appendChild(grid);
+
+    round.matches.forEach(match => {
+      grid.appendChild(renderMatchCard(match));
+    });
+  });
+}
+
+function renderMatchCard(match) {
+  const homeTeam = match.home();
+  const awayTeam = match.away();
+  const winner = state.knockout[match.id] || null;
+  const isFinal = !!match.isFinal;
+
+  const card = document.createElement('div');
+  card.className = 'match-card' + (isFinal ? ' final-card' : '');
+
+  const header = document.createElement('div');
+  header.className = 'match-header' + (isFinal ? ' final-header' : '');
+  header.textContent = match.label;
+  card.appendChild(header);
+
+  const teamsDiv = document.createElement('div');
+  teamsDiv.className = 'match-teams';
+
+  const makeTeamBtn = (team, side) => {
+    const btn = document.createElement('button');
+    btn.className = 'match-team-btn';
+
+    if (!team) {
+      btn.textContent = match[side + 'Desc'] ? `TBD (${match[side + 'Desc']})` : 'TBD';
+      btn.classList.add('tbd');
+      btn.setAttribute('data-team', '');
+    } else {
+      btn.textContent = team;
+      btn.setAttribute('data-team', team);
+      if (winner === team) btn.classList.add('winner');
+      btn.addEventListener('click', () => {
+        if (winner === team) {
+          // deselect
+          delete state.knockout[match.id];
+        } else {
+          state.knockout[match.id] = team;
+        }
+        saveState();
+        renderKnockout();
+      });
+    }
+    return btn;
+  };
+
+  const homeBtn = makeTeamBtn(homeTeam, 'home');
+  const awayBtn = makeTeamBtn(awayTeam, 'away');
+  const vs = document.createElement('div');
+  vs.className = 'vs-divider';
+  vs.textContent = 'VS';
+
+  teamsDiv.appendChild(homeBtn);
+  teamsDiv.appendChild(vs);
+  teamsDiv.appendChild(awayBtn);
+  card.appendChild(teamsDiv);
+
+  if (isFinal) {
+    const scoreRow = document.createElement('div');
+    scoreRow.className = 'final-score-row';
+
+    const homeLbl = document.createElement('div');
+    homeLbl.className = 'score-team-label';
+    homeLbl.textContent = homeTeam || 'TBD';
+
+    const homeInp = document.createElement('input');
+    homeInp.className = 'score-input';
+    homeInp.type = 'number';
+    homeInp.min = 0;
+    homeInp.max = 20;
+    homeInp.placeholder = '0';
+    homeInp.value = state.finalScore.home;
+    homeInp.addEventListener('change', () => {
+      state.finalScore.home = homeInp.value;
+      saveState();
+    });
+
+    const dash = document.createElement('div');
+    dash.className = 'score-dash';
+    dash.textContent = '–';
+
+    const awayInp = document.createElement('input');
+    awayInp.className = 'score-input';
+    awayInp.type = 'number';
+    awayInp.min = 0;
+    awayInp.max = 20;
+    awayInp.placeholder = '0';
+    awayInp.value = state.finalScore.away;
+    awayInp.addEventListener('change', () => {
+      state.finalScore.away = awayInp.value;
+      saveState();
+    });
+
+    const awayLbl = document.createElement('div');
+    awayLbl.className = 'score-team-label';
+    awayLbl.textContent = awayTeam || 'TBD';
+
+    scoreRow.appendChild(homeLbl);
+    scoreRow.appendChild(homeInp);
+    scoreRow.appendChild(dash);
+    scoreRow.appendChild(awayInp);
+    scoreRow.appendChild(awayLbl);
+    card.appendChild(scoreRow);
+  }
+
+  return card;
+}
+
+// ============================
+// RESET
+// ============================
+function resetGroups() {
+  if (!confirm('Reset all group stage predictions?')) return;
+  state.groups = {};
+  state.third = [];
+  saveState();
+  renderGroups();
+  renderThird();
+}
+function resetKnockout() {
+  if (!confirm('Reset all knockout predictions?')) return;
+  state.knockout = {};
+  state.finalScore = { home: '', away: '' };
+  saveState();
+  renderKnockout();
+}
+function resetAll() {
+  if (!confirm('Reset everything? This cannot be undone.')) return;
+  state.groups = {};
+  state.third = [];
+  state.knockout = {};
+  state.finalScore = { home: '', away: '' };
+  saveState();
+  renderGroups();
+  renderThird();
+  renderKnockout();
+}
+
+// ============================
+// INIT
+// ============================
+loadState();
+applyTheme(state.theme);
+renderGroups();
+renderThird();
+</script>
+</body>
+</html>
